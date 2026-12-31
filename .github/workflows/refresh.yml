@@ -1,0 +1,63 @@
+# Refreshes the picks and publishes the web page. Nothing else needs to be running.
+name: Refresh picks
+
+on:
+  schedule:
+    # 10:40 AM and 4:40 PM Central, every day. GitHub sometimes starts these late.
+    - cron: "40 10,16 * * *"
+      timezone: "America/Chicago"
+  workflow_dispatch:          # adds a "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write             # to save the track record
+  pages: write                # to publish the page
+  id-token: write
+
+concurrency:
+  group: refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      # Finished seasons never change, so keep them between runs instead of downloading again.
+      - uses: actions/cache@v6
+        with:
+          path: data
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - run: python predict.py
+
+      # Saving the record also keeps the repository active: GitHub turns off
+      # schedules in public repositories that see no activity for 60 days.
+      - name: Save the track record
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/history.csv
+          git diff --cached --quiet || git commit -m "Update track record"
+          git push
+
+      - name: Put the page together
+        run: |
+          mkdir -p site
+          cp output/report.html site/index.html
+          cp output/predictions.csv output/history.csv site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
