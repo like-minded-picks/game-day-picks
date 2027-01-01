@@ -1,7 +1,8 @@
 # Game day picks
 
 Predicts the winners of upcoming NFL and NBA games from past results, rosters, player stats and injuries.
-GitHub refreshes the picks every day around 10:40 AM and 4:40 PM Central and publishes them as a web page.
+GitHub refreshes the picks six times a day and publishes them as a web page. The runs are scheduled for 5:17, 8:17 and
+11:17 AM and 2:17, 5:17 and 8:17 PM Central, but GitHub can start them hours late.
 
 ## How accurate is it?
 Tested on nine seasons, predicting each one from earlier seasons only:
